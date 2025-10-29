@@ -3,25 +3,38 @@ import sys
 from collections import Counter
 
 
-def parse_log_line(line: str) -> dict:
+def parse_log_line(line: str) -> dict | None:
     """
     Parse a single log line into its components.
+    Returns None if the line format is invalid.
     """
-    log_date, log_time, log_level, log_message = line.split(maxsplit=3)
-    return {
-        "date": log_date,
-        "time": log_time,
-        "level": log_level,
-        "message": log_message.strip(),
-    }
+    try:
+        log_date, log_time, log_level, log_message = line.split(maxsplit=3)
+        return {
+            "date": log_date,
+            "time": log_time,
+            "level": log_level,
+            "message": log_message.strip(),
+        }
+
+    except ValueError:
+        # Handle malformed log lines gracefully
+        return None
 
 
 def load_logs(file_path: str) -> list[dict]:
     """
-    Load logs from the specified file and parse each line.
+    Load logs from the specified file and parse each valid line.
+    Invalid or malformed lines are skipped.
     """
+    valid_logs = []
     with open(file_path, "r") as logs_file:
-        return [parse_log_line(log_line) for log_line in logs_file]
+        for line in logs_file:
+            log_record = parse_log_line(line)
+            # None skipped
+            if log_record:
+                valid_logs.append(log_record)
+    return valid_logs
 
 
 def filter_logs_by_level(logs: list[dict], level: str) -> list:
